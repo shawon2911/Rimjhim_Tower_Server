@@ -25,3 +25,25 @@ export function requireAdmin(req, _res, next) {
     return next(appError("সেশন মেয়াদোত্তীর্ণ, আবার লগইন করুন", 401));
   }
 }
+
+export function attachAdminIfPresent(req, _res, next) {
+  const authHeader = req.headers.authorization || "";
+  const bearerToken = authHeader.startsWith("Bearer ")
+    ? authHeader.slice(7).trim()
+    : null;
+  const cookieToken = req.cookies?.admin_token || null;
+  const token = bearerToken || cookieToken;
+
+  if (!token) return next();
+
+  try {
+    const payload = jwt.verify(token, env.jwtSecret);
+    if (payload.role === "admin") {
+      req.admin = payload;
+    }
+  } catch {
+    // Public read route: ignore invalid/expired token
+  }
+
+  return next();
+}
