@@ -1,39 +1,42 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
-import { appError } from "../utils/validators.js";
 
-export function requireAdmin(req, _res, next) {
+function extractToken(req) {
   const authHeader = req.headers.authorization || "";
   const bearerToken = authHeader.startsWith("Bearer ")
     ? authHeader.slice(7).trim()
     : null;
   const cookieToken = req.cookies?.admin_token || null;
-  const token = bearerToken || cookieToken;
+  return bearerToken || cookieToken;
+}
+
+export function requireAdmin(req, res, next) {
+  const token = extractToken(req);
 
   if (!token) {
-    return next(appError("অ্যাডমিন লগইন প্রয়োজন", 401));
+    return res
+      .status(401)
+      .json({ ok: false, message: "অনুমোদন নেই (অ্যাডমিন লগইন করুন)" });
   }
 
   try {
     const payload = jwt.verify(token, env.jwtSecret);
     if (payload.role !== "admin") {
-      return next(appError("অনুমতি নেই", 403));
+      return res
+        .status(403)
+        .json({ ok: false, message: "শুধুমাত্র অ্যাডমিনের অনুমতি রয়েছে" });
     }
     req.admin = payload;
     return next();
   } catch {
-    return next(appError("সেশন মেয়াদোত্তীর্ণ, আবার লগইন করুন", 401));
+    return res
+      .status(401)
+      .json({ ok: false, message: "সেশন মেয়াদোত্তীর্ণ, আবার লগইন করুন" });
   }
 }
 
 export function attachAdminIfPresent(req, _res, next) {
-  const authHeader = req.headers.authorization || "";
-  const bearerToken = authHeader.startsWith("Bearer ")
-    ? authHeader.slice(7).trim()
-    : null;
-  const cookieToken = req.cookies?.admin_token || null;
-  const token = bearerToken || cookieToken;
-
+  const token = extractToken(req);
   if (!token) return next();
 
   try {
