@@ -1,4 +1,9 @@
-import { createPayment, deletePayment, listPayments } from "../services/payment.service.js";
+import {
+  createPayment,
+  deletePayment,
+  listPayments,
+  updatePayment,
+} from "../services/payment.service.js";
 
 export async function fetchPayments(req, res, next) {
   try {
@@ -13,6 +18,15 @@ export async function addPayment(req, res, next) {
   try {
     const payment = await createPayment(req.body || {});
     res.status(201).json({ ok: true, payment });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function editPayment(req, res, next) {
+  try {
+    const payment = await updatePayment(req.params.id, req.body || {});
+    res.json({ ok: true, payment });
   } catch (err) {
     next(err);
   }

@@ -53,3 +53,46 @@ export async function deletePayment(id) {
   if (res.deletedCount === 0) throw appError("জমার তথ্য পাওয়া যায়নি", 404);
   return { deletedId: id };
 }
+
+
+export async function updatePayment(id, payload = {}) {
+  if (!isValidObjectId(id)) throw appError("সঠিক আইডি দিন", 400);
+
+  const patch = {};
+  if (payload.flatId !== undefined) {
+    if (!isValidObjectId(payload.flatId)) {
+      throw appError("সঠিক ফ্ল্যাট আইডি দিন", 400);
+    }
+    patch.flatId = toObjectId(payload.flatId);
+  }
+  if (payload.payer !== undefined) {
+    patch.payer = String(payload.payer || "").trim();
+  }
+  if (payload.amount !== undefined) {
+    const amt = Number(payload.amount);
+    if (Number.isNaN(amt) || amt < 0) {
+      throw appError("সঠিক টাকার পরিমাণ দিন", 400);
+    }
+    patch.amount = amt;
+  }
+  if (Array.isArray(payload.breakdown)) {
+    patch.breakdown = payload.breakdown;
+  }
+  if (payload.date !== undefined) {
+    patch.date = String(payload.date || "").trim();
+  }
+  if (payload.note !== undefined) {
+    patch.note = String(payload.note || "").trim();
+  }
+  patch.updatedAt = new Date();
+
+  const res = await collections.payments().findOneAndUpdate(
+    { _id: toObjectId(id) },
+    { $set: patch },
+    { returnDocument: "after" }
+  );
+
+  const updated = res?.value ?? res;
+  if (!updated) throw appError("জমার তথ্য পাওয়া যায়নি", 404);
+  return updated;
+}

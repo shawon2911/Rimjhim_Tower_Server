@@ -69,3 +69,46 @@ export async function deleteExpense(id) {
   if (res.deletedCount === 0) throw appError("খরচের তথ্য পাওয়া যায়নি", 404);
   return { deletedId: id };
 }
+
+
+export async function updateExpense(id, payload = {}) {
+  if (!isValidObjectId(id)) throw appError("সঠিক আইডি দিন", 400);
+
+  const patch = {};
+  if (payload.category !== undefined) {
+    patch.category = String(payload.category || "").trim();
+  }
+  if (payload.title !== undefined) {
+    patch.title = String(payload.title || "").trim();
+  }
+  if (payload.amount !== undefined) {
+    const amt = Number(payload.amount);
+    if (Number.isNaN(amt) || amt < 0) {
+      throw appError("সঠিক টাকার পরিমাণ দিন", 400);
+    }
+    patch.amount = amt;
+  }
+  if (payload.date !== undefined) {
+    patch.date = String(payload.date || "").trim();
+  }
+  if (payload.method !== undefined) {
+    patch.method = String(payload.method || "").trim();
+  }
+  if (payload.txid !== undefined) {
+    patch.txid = String(payload.txid || "").trim();
+  }
+  if (payload.receiptImage !== undefined) {
+    patch.receiptImage = String(payload.receiptImage || "").trim();
+  }
+  patch.updatedAt = new Date();
+
+  const res = await collections.expenses().findOneAndUpdate(
+    { _id: toObjectId(id) },
+    { $set: patch },
+    { returnDocument: "after" }
+  );
+
+  const updated = res?.value ?? res;
+  if (!updated) throw appError("খরচের তথ্য পাওয়া যায়নি", 404);
+  return updated;
+}
