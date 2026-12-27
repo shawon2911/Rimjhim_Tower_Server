@@ -39,6 +39,7 @@ export async function createPayment(payload) {
     payer: String(payer || flat.owner).trim(),
     amount: Number(amount),
     note: String(note || "").trim(),
+    breakdown: Array.isArray(payload.breakdown) ? payload.breakdown : [],
     createdAt: new Date(),
   };
 

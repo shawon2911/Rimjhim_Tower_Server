@@ -39,22 +39,40 @@ export async function getMonthlySummary(month, { includePhone = false } = {}) {
   );
 
   const activeFlats = flats.filter((f) => !f.vacant);
-  const flatRows = activeFlats.map((flat) => {
+const flatRows = activeFlats.map((flat) => {
     const flatPays = monthPayments.filter((p) => String(p.flatId) === String(flat._id));
     const paid = flatPays.reduce((sum, p) => sum + Number(p.amount || 0), 0);
     const due = Math.max(0, Number(flat.charge || 0) - paid);
     const status =
       paid >= flat.charge ? "পরিশোধিত" : paid > 0 ? "আংশিক পরিশোধিত" : "বাকি";
 
+    // ওই মাসের সব পেমেন্টের breakdown একসাথে যোগ করা
+    const breakdownMap = new Map();
+    for (const p of flatPays) {
+      if (Array.isArray(p.breakdown)) {
+        for (const item of p.breakdown) {
+          const label = String(item?.label || "").trim();
+          const amount = Number(item?.amount || 0);
+          if (label && amount > 0) {
+            breakdownMap.set(label, (breakdownMap.get(label) || 0) + amount);
+          }
+        }
+      }
+    }
+    const breakdown = Array.from(breakdownMap.entries()).map(([label, amount]) => ({
+      label,
+      amount,
+    }));
+
     return {
       ...flat,
       paid,
       due,
       status,
+      breakdown, // <--- এই লাইনটা যোগ হলো
       lastPayment: flatPays[flatPays.length - 1] || null,
     };
   });
-
   const dueFlats = flatRows.filter((f) => f.due > 0);
 
   const expenseByCategory = monthExpenses.reduce((acc, e) => {
